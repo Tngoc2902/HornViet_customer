@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Clock, MapPin, Navigation, Phone, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Clock, MapPin, Phone, Sparkles } from "lucide-react";
 import { ProductCard, ProductCardSkeleton, ProductCarousel } from "@/components/hsv/product-card";
-import { MAP_DIRECTIONS_URL, MAP_EMBED_URL } from "@/components/hsv/store-map";
+import { MAP_URL, MAP_EMBED_URL } from "@/components/hsv/store-map";
 import { SectionHeader, ServicePerks, STORE_INFO } from "@/components/hsv/store-ui";
 import { ProductImage } from "@/components/hsv/ui";
 import { useCatalog } from "@/contexts/catalog-context";
@@ -528,13 +528,13 @@ export default function HomePage() {
                   Gọi {STORE_INFO.hotline}
                 </a>
                 <a
-                  href={MAP_DIRECTIONS_URL}
+                  href={MAP_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex h-12 items-center gap-2 border border-white/70 px-6 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-white hover:text-navy"
                 >
-                  <Navigation className="h-4 w-4" />
-                  Chỉ đường
+                  <MapPin className="h-4 w-4" />
+                  Xem bản đồ
                 </a>
               </div>
               <Link href="/cua-hang" className="mt-5 inline-flex w-fit items-center gap-1.5 text-[13px] text-white underline-offset-4 hover:underline">

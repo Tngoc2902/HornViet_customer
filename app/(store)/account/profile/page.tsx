@@ -14,7 +14,7 @@ import { profileApi, shippingApi } from "@/lib/api/services";
 import { AddressPicker, EMPTY_AREA, type Area } from "@/components/hsv/address-picker";
 import { SESSION_TOAST_ID } from "@/lib/realtime";
 import type { Address } from "@/lib/api/types";
-import { isStrongPassword, isValidPhone, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
+import { PHONE_HINT, isStrongPassword, isValidPhone, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -46,7 +46,7 @@ function InfoTab() {
     const e: FieldErrors<"name" | "phoneNumber"> = {};
     if (!name.trim()) e.name = "Vui lòng nhập họ tên";
     if (!phone.trim()) e.phoneNumber = "Vui lòng nhập số điện thoại";
-    else if (!isValidPhone(phone)) e.phoneNumber = "Số điện thoại không hợp lệ";
+    else if (!isValidPhone(phone)) e.phoneNumber = PHONE_HINT;
     setErrors(e);
     setFormError("");
     if (Object.keys(e).length) return;
@@ -129,7 +129,7 @@ function AddressTab() {
     if (!form) return;
     const e: typeof errors = {};
     if (!form.receiverName.trim()) e.receiverName = "Bắt buộc";
-    if (!isValidPhone(form.phoneNumber)) e.phoneNumber = "Số điện thoại không hợp lệ";
+    if (!isValidPhone(form.phoneNumber)) e.phoneNumber = PHONE_HINT;
     if (!form.address.trim()) e.address = "Bắt buộc";
     setErrors(e);
     const missingArea = shippingOn && !(form.area.provinceId && form.area.wardCode);

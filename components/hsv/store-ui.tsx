@@ -11,7 +11,8 @@ export const STORE_INFO = {
   email: "lienhe@honsungviet.vn",
   address: "Thụy Ứng, Thường Tín, Hà Nội",
   /** Địa điểm hiện trên Google Maps (địa chỉ hoặc tên địa điểm như khi tìm trên Google Maps). */
-  mapQuery: "Làng nghề sừng Thụy Ứng, Thường Tín, Hà Nội",
+  // Tìm theo tên thôn (địa danh), không theo "làng nghề sừng" — Google sẽ ghim nhầm vào một cơ sở kinh doanh khác.
+  mapQuery: "Thụy Ứng, Thường Tín, Hà Nội",
   freeShipFrom: "500.000₫",
   /** Tiền hàng được miễn phí giao hàng — khớp AppConsts.FreeShippingThreshold ở backend (backend mới là nơi quyết định phí). */
   freeShipFromAmount: 500_000,

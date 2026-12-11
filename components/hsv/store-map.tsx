@@ -1,4 +1,4 @@
-import { MapPin, Navigation } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STORE_INFO } from "./store-ui";
 
@@ -6,8 +6,11 @@ const query = encodeURIComponent(STORE_INFO.mapQuery);
 
 /** Bản đồ nhúng của Google Maps (không cần khóa API). */
 export const MAP_EMBED_URL = `https://maps.google.com/maps?q=${query}&hl=vi&z=15&output=embed`;
-/** Mở Google Maps chỉ đường tới cửa hàng (trên điện thoại mở thẳng app Google Maps). */
-export const MAP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${query}`;
+/**
+ * Mở Google Maps tại vị trí làng nghề (trên điện thoại mở app Google Maps). Chỉ ghim vị trí, không tự chỉ đường:
+ * link chỉ đường lấy vị trí hiện tại của máy làm điểm đi, dễ khiến khách tưởng hệ thống đã định vị họ.
+ */
+export const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${query}`;
 
 /**
  * Bản đồ vị trí cửa hàng / xưởng chế tác. Tải chậm (lazy) nên không làm chậm trang khi người dùng chưa cuộn tới.
@@ -30,7 +33,7 @@ export function StoreMap({ className, compact }: { className?: string; compact?:
           <span className="truncate">{STORE_INFO.address}</span>
         </span>
         <a
-          href={MAP_DIRECTIONS_URL}
+          href={MAP_URL}
           target="_blank"
           rel="noreferrer"
           className={cn(
@@ -38,8 +41,8 @@ export function StoreMap({ className, compact }: { className?: string; compact?:
             compact ? "px-3 py-1 text-[12px]" : "px-4 py-1.5 text-[13px]"
           )}
         >
-          <Navigation className="h-3.5 w-3.5" />
-          Chỉ đường
+          <MapPin className="h-3.5 w-3.5" />
+          Xem bản đồ
         </a>
       </div>
     </div>
