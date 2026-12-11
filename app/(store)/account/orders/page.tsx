@@ -18,7 +18,7 @@ import { OrderStatus, PaymentMethod, type OrderListItem } from "@/lib/api/types"
 import { BankTransferQr } from "@/components/hsv/bank-transfer-qr";
 import { DELIVERY_LABEL, formatDateTime, formatVND, isPickup, ORDER_TABS, parseOrderTab, paymentLabel } from "@/lib/hsv/format";
 import { STORE_INFO } from "@/components/hsv/store-ui";
-import { MAP_DIRECTIONS_URL } from "@/components/hsv/store-map";
+import { MAP_URL } from "@/components/hsv/store-map";
 
 const PAGE_SIZE = 8;
 
@@ -78,8 +78,8 @@ function OrderDetail({ order, onChanged }: { order: OrderListItem; onChanged: ()
           <p className="mt-0.5 text-ink-2">
             {STORE_INFO.address} · {STORE_INFO.hours}. Đọc mã đơn <b>{data.code}</b> hoặc số điện thoại đặt hàng khi đến.
           </p>
-          <a href={MAP_DIRECTIONS_URL} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[13px] font-semibold underline underline-offset-4">
-            Chỉ đường đến cửa hàng →
+          <a href={MAP_URL} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[13px] font-semibold underline underline-offset-4">
+            Xem vị trí cửa hàng trên Google Maps →
           </a>
         </div>
       )}

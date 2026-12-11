@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Facebook, MapPin, Phone } from "lucide-react";
 import { ProductCarousel } from "@/components/hsv/product-card";
-import { MAP_DIRECTIONS_URL } from "@/components/hsv/store-map";
+import { MAP_URL } from "@/components/hsv/store-map";
 import { Breadcrumbs, ServicePerks, STORE_INFO, ZALO_URL } from "@/components/hsv/store-ui";
 import { ErrorBox, notify, ProductImage, QtyStepper, Skeleton } from "@/components/hsv/ui";
 import { useAuth } from "@/contexts/auth-context";
@@ -358,7 +358,7 @@ export default function ProductDetailPage() {
 
           {/* Mời khách xem tận tay tại xưởng (như "Thử ngay tại showroom") và liên hệ nhanh */}
           <a
-            href={MAP_DIRECTIONS_URL}
+            href={MAP_URL}
             target="_blank"
             rel="noreferrer"
             className="mt-4 flex h-12 items-center justify-center gap-2 rounded-md border border-brand text-[13.5px] font-semibold uppercase tracking-[0.04em] text-navy transition-colors hover:bg-brand hover:text-white"

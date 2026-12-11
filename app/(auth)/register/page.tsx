@@ -9,7 +9,7 @@ import { FieldError, FormAlert, notify } from "@/components/hsv/ui";
 import { useAuth } from "@/contexts/auth-context";
 import { toApiError } from "@/lib/api/http";
 import { authApi } from "@/lib/api/services";
-import { isStrongPassword, isValidEmail, isValidPhone, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
+import { PHONE_HINT, isStrongPassword, isValidEmail, isValidPhone, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
 import { cn } from "@/lib/utils";
 
 /** Tên trường trùng với body RegisterInput để gắn validationErrors từ server. */
@@ -26,7 +26,7 @@ function validate(f: Record<Key, string>): FieldErrors<Key> {
   const e: FieldErrors<Key> = {};
   if (!f.name.trim()) e.name = "Vui lòng nhập họ tên";
   if (!f.phoneNumber.trim()) e.phoneNumber = "Vui lòng nhập số điện thoại";
-  else if (!isValidPhone(f.phoneNumber)) e.phoneNumber = "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84";
+  else if (!isValidPhone(f.phoneNumber)) e.phoneNumber = PHONE_HINT;
   if (!f.emailAddress.trim()) e.emailAddress = "Vui lòng nhập email";
   else if (!isValidEmail(f.emailAddress)) e.emailAddress = "Email không hợp lệ";
   if (!f.password) e.password = "Vui lòng nhập mật khẩu";

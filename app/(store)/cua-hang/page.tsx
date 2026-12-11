@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Clock, Gift, Hammer, Hand, Mail, MapPin, MessageCircle, Navigation, PackageCheck, Phone, Sparkles, type LucideIcon } from "lucide-react";
+import { Clock, Gift, Hammer, Hand, Mail, MapPin, MessageCircle, PackageCheck, Phone, Sparkles, type LucideIcon } from "lucide-react";
 import { PageCta, PageHero } from "@/components/hsv/content-blocks";
-import { MAP_DIRECTIONS_URL, MAP_EMBED_URL } from "@/components/hsv/store-map";
+import { MAP_URL, MAP_EMBED_URL } from "@/components/hsv/store-map";
 import { SectionHeader, STORE_INFO, ZALO_URL } from "@/components/hsv/store-ui";
 
 // Trang Cửa hàng: thông tin ghé thăm, bản đồ, trải nghiệm tại cửa hàng, đường đi.
@@ -13,7 +13,7 @@ export const metadata = {
 };
 
 const INFO: { icon: LucideIcon; label: string; value: string; href?: string }[] = [
-  { icon: MapPin, label: "Địa chỉ", value: STORE_INFO.address, href: MAP_DIRECTIONS_URL },
+  { icon: MapPin, label: "Địa chỉ", value: STORE_INFO.address, href: MAP_URL },
   { icon: Clock, label: "Giờ mở cửa", value: STORE_INFO.hours },
   { icon: Phone, label: "Hotline", value: STORE_INFO.hotline, href: `tel:${STORE_INFO.hotlineTel}` },
   { icon: Mail, label: "Email", value: STORE_INFO.email, href: `mailto:${STORE_INFO.email}` },
@@ -28,7 +28,7 @@ const EXPERIENCES: { icon: LucideIcon; title: string; desc: string }[] = [
 
 const DIRECTIONS = [
   { title: "Vị trí", desc: "Làng nghề Thụy Ứng thuộc huyện Thường Tín, phía nam trung tâm Hà Nội." },
-  { title: "Dẫn đường", desc: "Bấm “Chỉ đường” để Google Maps dẫn từ vị trí hiện tại của bạn đến cửa hàng." },
+  { title: "Dẫn đường", desc: "Bấm “Xem trên Google Maps” để mở vị trí cửa hàng; muốn được dẫn đường, chọn “Đường đi” ngay trong Google Maps." },
   { title: "Gọi trước khi đến", desc: `Gọi ${STORE_INFO.hotline} để cửa hàng chuẩn bị sẵn mẫu bạn quan tâm, nhất là khi đi theo nhóm.` },
 ];
 
@@ -84,8 +84,8 @@ export default function StorePage() {
               ))}
             </dl>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href={MAP_DIRECTIONS_URL} target="_blank" rel="noreferrer" className="hsv-btn-primary h-12 gap-2 px-6">
-                <Navigation className="h-4 w-4" /> Chỉ đường
+              <a href={MAP_URL} target="_blank" rel="noreferrer" className="hsv-btn-primary h-12 gap-2 px-6">
+                <MapPin className="h-4 w-4" /> Xem trên Google Maps
               </a>
               <a href={`tel:${STORE_INFO.hotlineTel}`} className="hsv-btn-outline h-12 gap-2 px-6">
                 <Phone className="h-4 w-4" /> Gọi {STORE_INFO.hotline}

@@ -335,9 +335,9 @@ export function StoreHeader() {
               </Link>
             </div>
           )}
-          <DrawerLink href="/">Trang chủ</DrawerLink>
-          <DrawerLink href="/bo-suu-tap">Bộ sưu tập</DrawerLink>
-          <p className="px-2 pb-1 pt-4 text-[11.5px] font-bold uppercase tracking-[0.12em] text-faint">Danh mục</p>
+          <DrawerLink top href="/">Trang chủ</DrawerLink>
+          <DrawerLink top href="/bo-suu-tap">Bộ sưu tập</DrawerLink>
+          <p className={drawerHead}>Danh mục</p>
           <DrawerLink href="/products">Tất cả sản phẩm</DrawerLink>
           {categories.map((c) => (
             <DrawerLink key={c.id} href={`/products?cat=${c.id}`}>
@@ -346,7 +346,7 @@ export function StoreHeader() {
           ))}
           {materials.length > 0 && (
             <>
-              <p className="px-2 pb-1 pt-4 text-[11.5px] font-bold uppercase tracking-[0.12em] text-faint">Chất liệu</p>
+              <p className={drawerHead}>Chất liệu</p>
               {materials.map((m) => (
                 <DrawerLink key={m.id} href={`/products?mat=${m.id}`}>
                   {m.name}
@@ -354,7 +354,7 @@ export function StoreHeader() {
               ))}
             </>
           )}
-          <p className="px-2 pb-1 pt-4 text-[11.5px] font-bold uppercase tracking-[0.12em] text-faint">Hồn Sừng Việt</p>
+          <p className={drawerHead}>Hồn Sừng Việt</p>
           {STORY_LINKS.map((l) => (
             <DrawerLink key={l.href} href={l.href}>
               {l.label}
@@ -375,7 +375,9 @@ const navCls =
   "relative flex h-full shrink-0 items-center whitespace-nowrap text-[12.5px] font-medium uppercase tracking-[0.1em] transition-colors after:absolute after:inset-x-0 after:bottom-[22px] after:h-px";
 const navActive = "text-navy after:bg-brand";
 const navIdle = "text-ink-2 hover:text-navy hover:after:bg-brand/30";
-const megaHead = "mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-faint";
+// Tên nhóm đậm, có gạch chân nâu; mục trong nhóm chữ thường, nhạt hơn → phân biệt rõ nhóm và mục.
+const megaHead = "mb-2.5 border-b-2 border-brand pb-2 text-[13px] font-bold uppercase tracking-[0.1em] text-ink";
+const drawerHead = "mt-3 border-t border-line px-2 pb-1 pt-4 text-[13px] font-bold uppercase tracking-[0.1em] text-ink";
 
 function NavLink({
   href,
@@ -399,15 +401,16 @@ function NavLink({
 
 function MegaLink({ href, active, children }: { href: string; active?: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={cn("block py-1.5 text-[14px] transition-colors hover:text-navy", active ? "font-semibold text-navy" : "text-ink-2")}>
+    <Link href={href} className={cn("block py-1.5 text-[14px] transition-colors hover:text-navy hover:underline underline-offset-4", active ? "font-semibold text-navy" : "font-light text-ink-2")}>
       {children}
     </Link>
   );
 }
 
-function DrawerLink({ href, children }: { href: string; children: React.ReactNode }) {
+/** top: mục cấp 1 (Trang chủ, Bộ sưu tập); mặc định là mục con thụt vào dưới tên nhóm. */
+function DrawerLink({ href, children, top }: { href: string; children: React.ReactNode; top?: boolean }) {
   return (
-    <Link href={href} className="rounded-lg px-2 py-2.5 text-[14.5px] text-ink hover:bg-surface">
+    <Link href={href} className={cn("rounded-lg py-2.5 pr-2 text-[14.5px] hover:bg-surface", top ? "pl-2 font-medium text-ink" : "pl-5 font-light text-ink-2")}>
       {children}
     </Link>
   );

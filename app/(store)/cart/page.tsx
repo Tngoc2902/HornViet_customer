@@ -14,10 +14,10 @@ import { toApiError } from "@/lib/api/http";
 import { orderApi, profileApi, shippingApi } from "@/lib/api/services";
 import { AddressPicker, EMPTY_AREA, type Area } from "@/components/hsv/address-picker";
 import { DeliveryMethod, PaymentMethod, type CartItem } from "@/lib/api/types";
-import { MAP_DIRECTIONS_URL } from "@/components/hsv/store-map";
+import { MAP_URL } from "@/components/hsv/store-map";
 import { STORE_INFO } from "@/components/hsv/store-ui";
 import { BANK_INFO, formatVND } from "@/lib/hsv/format";
-import { isValidPhone, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
+import { checkPhone, checkReceiverName, checkStreet, cleanPhoneInput, normalizePhone, type FieldErrors } from "@/lib/hsv/validation";
 import { cn } from "@/lib/utils";
 
 const PAYMENTS: { key: PaymentMethod; label: string; desc: string }[] = [
@@ -37,6 +37,8 @@ const DELIVERIES: { key: DeliveryMethod; label: string; desc: string; icon: type
 ];
 
 type ShipKey = "receiverName" | "phoneNumber" | "shippingAddress";
+const FEE_WAIT = "Đang tính phí giao hàng, vui lòng đợi giây lát.";
+const FIX_FIELDS = "Vui lòng kiểm tra lại các ô được tô đỏ.";
 
 function CartLine({ item }: { item: CartItem }) {
   const { update, remove } = useCart();
@@ -127,6 +129,7 @@ function CartView() {
   const [fee, setFee] = useState<number | null>(null);
   const [freeByServer, setFreeByServer] = useState(false);
   const [feeErr, setFeeErr] = useState("");
+  const [feeTry, setFeeTry] = useState(0); // bấm "Tính lại" → tăng để gọi lại API phí
 
   const [addrId, setAddrId] = useState<number | null | undefined>(undefined);
   const [ship, setShip] = useState({ receiverName: "", phoneNumber: "", shippingAddress: "" });
@@ -168,12 +171,13 @@ function CartView() {
         if (cancelled) return;
         setFee(r.fee);
         setFreeByServer(r.freeShipping);
+        setCoErr((c) => (c === FEE_WAIT ? "" : c));
       })
       .catch((e) => !cancelled && setFeeErr(toApiError(e).message));
     return () => {
       cancelled = true;
     };
-  }, [pickup, shippingOn, effArea.provinceId, effArea.wardCode, cartKey]);
+  }, [pickup, shippingOn, effArea.provinceId, effArea.wardCode, cartKey, feeTry]);
 
   if (placing && cart?.items.length === 0) return null;
 
@@ -198,7 +202,45 @@ function CartView() {
     );
   }
 
+  const feeLoading = !pickup && shippingOn && !!effArea.provinceId && !!effArea.wardCode && fee === null && !feeErr;
   const submit = () => (pickup ? submitPickup() : submitShipping());
+
+  // Kiểm tra một ô ("" = hợp lệ). Không bật vận chuyển thì địa chỉ là ô tự do, chỉ cần không trống.
+  const checkField = (k: ShipKey, v: string) =>
+    k === "receiverName"
+      ? checkReceiverName(v)
+      : k === "phoneNumber"
+        ? checkPhone(v)
+        : shippingOn
+          ? checkStreet(v)
+          : v.trim()
+            ? ""
+            : "Vui lòng nhập địa chỉ giao hàng";
+
+  // Gõ: số điện thoại chỉ nhận chữ số; ô đang báo lỗi được kiểm tra lại ngay để lỗi tự tắt khi đã sửa đúng.
+  const setField = (k: ShipKey, raw: string) => {
+    const v = k === "phoneNumber" ? cleanPhoneInput(raw) : raw;
+    setShip((s) => ({ ...s, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: checkField(k, v) }));
+  };
+  // Rời ô: báo lỗi ngay, không đợi bấm Đặt hàng.
+  const blurField = (k: ShipKey) => {
+    if (ship[k].trim()) setErrors((e) => ({ ...e, [k]: checkField(k, ship[k]) }));
+  };
+  const focusFirst = (ids: string[]) =>
+    requestAnimationFrame(() => {
+      const el = ids.map((id) => document.getElementById(id)).find(Boolean);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el instanceof HTMLInputElement) el.focus({ preventScroll: true });
+    });
+  const fieldErrors = (info: ShipInfo, keys: readonly ShipKey[]) => {
+    const e: FieldErrors<ShipKey> = {};
+    for (const k of keys) {
+      const m = checkField(k, info[k]);
+      if (m) e[k] = m;
+    }
+    return e;
+  };
 
   const place = async (input: Parameters<typeof orderApi.create>[0], info?: typeof ship) => {
     setPlacing(true);
@@ -225,15 +267,15 @@ function CartView() {
 
   // Nhận tại cửa hàng: chỉ cần tên + số điện thoại người đến nhận.
   const submitPickup = async () => {
-    const e: FieldErrors<ShipKey> = {};
-    if (!ship.receiverName.trim()) e.receiverName = "Vui lòng nhập tên người nhận";
-    if (!ship.phoneNumber.trim()) e.phoneNumber = "Vui lòng nhập số điện thoại";
-    else if (!isValidPhone(ship.phoneNumber)) e.phoneNumber = "Số điện thoại không hợp lệ";
+    const e = fieldErrors(ship, ["receiverName", "phoneNumber"]);
     setErrors(e);
-    setCoErr("");
-    if (Object.keys(e).length) return;
+    setCoErr(Object.keys(e).length ? FIX_FIELDS : "");
+    if (Object.keys(e).length) {
+      focusFirst(Object.keys(e).map((k) => `f-${k}`));
+      return;
+    }
     await place({
-      receiverName: ship.receiverName.trim(),
+      receiverName: ship.receiverName.trim().replace(/\s+/g, " "),
       phoneNumber: normalizePhone(ship.phoneNumber),
       paymentMethod: pay,
       deliveryMethod: DeliveryMethod.StorePickup,
@@ -245,29 +287,33 @@ function CartView() {
     const info = picked
       ? { receiverName: picked.receiverName, phoneNumber: picked.phoneNumber, shippingAddress: (shippingOn && picked.street) || picked.address }
       : ship;
-    const e: FieldErrors<ShipKey> = {};
-    if (!info.receiverName.trim()) e.receiverName = "Vui lòng nhập tên người nhận";
-    if (!info.phoneNumber.trim()) e.phoneNumber = "Vui lòng nhập số điện thoại";
-    else if (!isValidPhone(info.phoneNumber)) e.phoneNumber = "Số điện thoại không hợp lệ";
-    if (!info.shippingAddress.trim()) e.shippingAddress = "Vui lòng nhập địa chỉ giao hàng";
+    // Địa chỉ trong sổ chỉ cần đủ thông tin (đã kiểm tra khi lưu); địa chỉ nhập tay kiểm tra kỹ từng ô.
+    const e = picked
+      ? fieldErrors(info, ["phoneNumber"])
+      : fieldErrors(info, ["receiverName", "phoneNumber", "shippingAddress"]);
+    if (picked && (!info.receiverName.trim() || !info.shippingAddress.trim())) e.receiverName = e.receiverName || "Thiếu tên người nhận";
     setErrors(e);
-    let missingArea = false;
-    if (shippingOn && !(effArea.provinceId && effArea.wardCode)) {
-      setAreaErr("Vui lòng chọn Tỉnh / Thành phố và Phường / Xã");
-      missingArea = true;
-    } else setAreaErr("");
-    if (shippingOn && !missingArea && fee === null) {
-      setCoErr(feeErr || "Đang tính phí giao hàng, vui lòng đợi giây lát.");
+    const missingArea = shippingOn && !(effArea.provinceId && effArea.wardCode);
+    setAreaErr(missingArea ? "Vui lòng chọn Tỉnh / Thành phố và Phường / Xã" : "");
+    if (Object.keys(e).length || missingArea) {
+      if (picked) setCoErr("Địa chỉ đã chọn thiếu hoặc sai thông tin (số điện thoại phải là số di động 10 số). Vui lòng sửa trong sổ địa chỉ hoặc chọn “Giao đến địa chỉ khác”.");
+      else {
+        setCoErr(FIX_FIELDS);
+        focusFirst([...Object.keys(e).map((k) => `f-${k}`), "f-area"]);
+      }
       return;
     }
-    setCoErr(picked && Object.keys(e).length ? "Địa chỉ đã chọn thiếu thông tin, vui lòng chọn địa chỉ khác." : "");
-    if (Object.keys(e).length || missingArea) return;
+    if (shippingOn && fee === null) {
+      setCoErr(feeErr || FEE_WAIT);
+      return;
+    }
+    setCoErr("");
 
     await place(
       {
-        receiverName: info.receiverName.trim(),
+        receiverName: info.receiverName.trim().replace(/\s+/g, " "),
         phoneNumber: normalizePhone(info.phoneNumber),
-        shippingAddress: info.shippingAddress.trim(),
+        shippingAddress: info.shippingAddress.trim().replace(/\s+/g, " "),
         paymentMethod: pay,
         deliveryMethod: DeliveryMethod.Shipping,
         note: note.trim() || undefined,
@@ -318,7 +364,7 @@ function CartView() {
         </div>
 
         {pickup ? (
-          <PickupInfo ship={ship} setShip={setShip} errors={errors} />
+          <PickupInfo ship={ship} errors={errors} onField={setField} onLeave={blurField} />
         ) : (
           <>
         <p className="mb-3.5 text-[15px] font-medium text-navy">Thông tin giao hàng</p>
@@ -364,26 +410,19 @@ function CartView() {
         </div>
         {addrId === null && (
           <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {(
-              [
-                ["receiverName", "Tên người nhận", ""],
-                ["phoneNumber", "Số điện thoại", ""],
-                ["shippingAddress", shippingOn ? "Số nhà, tên đường" : "Địa chỉ nhận hàng chi tiết", "col-span-2"],
-              ] as const
-            ).map(([k, label, span]) => (
-              <div key={k} className={span}>
-                <input
-                  value={ship[k]}
-                  onChange={(e) => setShip({ ...ship, [k]: e.target.value })}
-                  placeholder={label}
-                  aria-label={label}
-                  className={cn("hsv-input h-11 text-sm", errors[k] && "hsv-input-error")}
-                />
-                <FieldError message={errors[k]} />
-              </div>
-            ))}
+            <ShipField k="receiverName" label="Tên người nhận" ship={ship} errors={errors} onField={setField} onLeave={blurField} />
+            <ShipField k="phoneNumber" label="Số điện thoại (10 số)" ship={ship} errors={errors} onField={setField} onLeave={blurField} />
+            <ShipField
+              k="shippingAddress"
+              label={shippingOn ? "Số nhà, tên đường (VD: 12 Hàng Bạc)" : "Địa chỉ nhận hàng chi tiết"}
+              className="col-span-2"
+              ship={ship}
+              errors={errors}
+              onField={setField}
+              onLeave={blurField}
+            />
             {shippingOn && (
-              <div className="col-span-2">
+              <div id="f-area" className="col-span-2">
                 <AddressPicker value={area} onChange={setArea} error={areaErr} />
               </div>
             )}
@@ -462,7 +501,14 @@ function CartView() {
             </>
           )
         )}
-        {!pickup && shippingOn && feeErr && <p className="mt-1 text-[12.5px] text-danger">{feeErr}</p>}
+        {!pickup && shippingOn && feeErr && (
+          <p className="mt-1 text-[12.5px] text-danger">
+            {feeErr}{" "}
+            <button type="button" onClick={() => setFeeTry((n) => n + 1)} className="font-semibold underline underline-offset-2">
+              Tính lại
+            </button>
+          </p>
+        )}
         <div className={cn("flex items-baseline justify-between pt-4", pickup || shippingOn ? "" : "mt-5 border-t border-line")}>
           <span className="text-[15px] font-medium text-navy">Tổng thanh toán</span>
           <span className="text-[22px] font-semibold text-price">{formatVND(cart.subTotal + (pickup ? 0 : fee ?? 0))}</span>
@@ -477,8 +523,8 @@ function CartView() {
             <FormAlert message={coErr} />
           </div>
         )}
-        <button onClick={submit} disabled={!cart.canCheckout || placing || !session} className="hsv-btn-primary mt-3.5 h-[52px] w-full rounded-md text-[14.5px] uppercase tracking-[0.05em]">
-          {placing ? "Đang đặt hàng…" : "Đặt hàng"}
+        <button onClick={submit} disabled={!cart.canCheckout || placing || !session || feeLoading} className="hsv-btn-primary mt-3.5 h-[52px] w-full rounded-md text-[14.5px] uppercase tracking-[0.05em]">
+          {placing ? "Đang đặt hàng…" : feeLoading ? "Đang tính phí giao hàng…" : "Đặt hàng"}
         </button>
       </div>
     </div>
@@ -488,28 +534,44 @@ function CartView() {
 type ShipInfo = { receiverName: string; phoneNumber: string; shippingAddress: string };
 
 /** Nhận tại cửa hàng: tên + số điện thoại người đến lấy, kèm địa chỉ / giờ mở cửa của cửa hàng. */
-function PickupInfo({ ship, setShip, errors }: { ship: ShipInfo; setShip: (s: ShipInfo) => void; errors: FieldErrors<ShipKey> }) {
+type FieldProps = {
+  ship: ShipInfo;
+  errors: FieldErrors<ShipKey>;
+  onField: (k: ShipKey, v: string) => void;
+  onLeave: (k: ShipKey) => void;
+};
+
+/** Ô nhập thông tin nhận hàng: bàn phím số cho SĐT, gợi ý tự điền của trình duyệt, lỗi hiện ngay dưới ô. */
+function ShipField({ k, label, className, ship, errors, onField, onLeave }: FieldProps & { k: ShipKey; label: string; className?: string }) {
+  const phone = k === "phoneNumber";
+  return (
+    <div className={className}>
+      <input
+        id={`f-${k}`}
+        value={ship[k]}
+        onChange={(e) => onField(k, e.target.value)}
+        onBlur={() => onLeave(k)}
+        placeholder={label}
+        aria-label={label}
+        aria-invalid={!!errors[k]}
+        inputMode={phone ? "tel" : undefined}
+        type={phone ? "tel" : "text"}
+        autoComplete={phone ? "tel" : k === "receiverName" ? "name" : "street-address"}
+        maxLength={phone ? 12 : k === "receiverName" ? 100 : 300}
+        className={cn("hsv-input h-11 text-sm", errors[k] && "hsv-input-error")}
+      />
+      <FieldError message={errors[k]} />
+    </div>
+  );
+}
+
+function PickupInfo(props: FieldProps) {
   return (
     <>
       <p className="mb-3 text-[15px] font-medium text-navy">Người đến nhận hàng</p>
       <div className="grid grid-cols-2 gap-2.5">
-        {(
-          [
-            ["receiverName", "Tên người nhận"],
-            ["phoneNumber", "Số điện thoại"],
-          ] as const
-        ).map(([k, label]) => (
-          <div key={k}>
-            <input
-              value={ship[k]}
-              onChange={(e) => setShip({ ...ship, [k]: e.target.value })}
-              placeholder={label}
-              aria-label={label}
-              className={cn("hsv-input h-11 text-sm", errors[k] && "hsv-input-error")}
-            />
-            <FieldError message={errors[k]} />
-          </div>
-        ))}
+        <ShipField k="receiverName" label="Tên người nhận" {...props} />
+        <ShipField k="phoneNumber" label="Số điện thoại (10 số)" {...props} />
       </div>
       <div className="mt-3 rounded-card border border-line bg-white px-3.5 py-3 text-[13px] leading-relaxed text-ink-2">
         <p className="font-semibold text-ink">Cửa hàng Hồn Sừng Việt</p>
@@ -520,8 +582,8 @@ function PickupInfo({ ship, setShip, errors }: { ship: ShipInfo; setShip: (s: Sh
           <Clock className="mt-[3px] h-3.5 w-3.5 shrink-0" /> {STORE_INFO.hours}
         </p>
         <p className="mt-1.5 text-[12.5px] text-muted2">Cửa hàng sẽ báo khi hàng đã sẵn sàng. Khi đến nhận, đọc mã đơn hoặc số điện thoại đặt hàng.</p>
-        <a href={MAP_DIRECTIONS_URL} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[12.5px] font-semibold text-ink underline underline-offset-4">
-          Chỉ đường đến cửa hàng →
+        <a href={MAP_URL} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[12.5px] font-semibold text-ink underline underline-offset-4">
+          Xem vị trí cửa hàng trên Google Maps →
         </a>
       </div>
     </>
