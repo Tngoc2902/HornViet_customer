@@ -25,7 +25,8 @@ export function QuickView({ productId, onClose }: { productId: number; onClose: 
   const { data: product, error } = useApi(() => productApi.get(productId), [productId]);
   const [variantId, setVariantId] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
-  const [img, setImg] = useState(0);
+  /** Ảnh đang xem; null = khách chưa bấm ảnh nào → hiện ảnh của biến thể đang chọn (giống trang chi tiết). */
+  const [img, setImg] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
@@ -45,6 +46,8 @@ export function QuickView({ productId, onClose }: { productId: number; onClose: 
   const quantity = Math.max(1, Math.min(qty, Math.max(1, avail)));
   const canAdd = !!cur && cur.inStock && avail > 0 && !adding;
   const shots = product ? [product.mainImage, ...(product.images ?? [])].filter((x, i, a): x is string => !!x && a.indexOf(x) === i) : [];
+  // Biến thể không có ảnh riêng → ảnh đại diện.
+  const imgIdx = img ?? Math.max(0, cur?.imageUrl ? shots.indexOf(cur.imageUrl) : 0);
 
   const addToCart = async () => {
     if (!cur || !canAdd) return;
@@ -88,7 +91,7 @@ export function QuickView({ productId, onClose }: { productId: number; onClose: 
         ) : (
           <>
             <div className="bg-white p-4">
-              <ProductImage src={shots[img] ?? null} seed={product.id} alt={product.name} width={900} className="aspect-square rounded-xl" />
+              <ProductImage src={shots[imgIdx] ?? null} seed={product.id} alt={product.name} width={900} className="aspect-square rounded-xl" />
               {shots.length > 1 && (
                 <div className="mt-3 flex gap-2 overflow-x-auto">
                   {shots.map((s, i) => (
@@ -96,7 +99,7 @@ export function QuickView({ productId, onClose }: { productId: number; onClose: 
                       key={s}
                       onClick={() => setImg(i)}
                       aria-label={`Ảnh ${i + 1}`}
-                      className={cn("w-16 shrink-0 rounded-lg border-2 p-0.5", i === img ? "border-brand" : "border-transparent")}
+                      className={cn("w-16 shrink-0 rounded-lg border-2 p-0.5", i === imgIdx ? "border-brand" : "border-transparent")}
                     >
                       <ProductImage src={s} seed={product.id + i} width={140} className="aspect-square rounded-md" />
                     </button>
@@ -122,6 +125,8 @@ export function QuickView({ productId, onClose }: { productId: number; onClose: 
                         onClick={() => {
                           setVariantId(v.id);
                           setQty(1);
+                          // Sản phẩm không dùng ảnh theo biến thể thì giữ nguyên ảnh khách đang xem.
+                          if (variants.some((x) => x.imageUrl)) setImg(null);
                         }}
                         aria-pressed={cur?.id === v.id}
                         className={cn(
