@@ -88,7 +88,8 @@ export default function ProductDetailPage() {
   const [selSize, setSelSize] = useState<string | null>(null);
   const [selStyle, setSelStyle] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
-  const [gal, setGal] = useState(0);
+  /** Ảnh đang xem; null = khách chưa chọn ảnh nào → hiện ảnh của biến thể đang được chọn sẵn. */
+  const [gal, setGal] = useState<number | null>(null);
   const [tab, setTab] = useState<"desc" | "origin" | "policy">("desc");
   const [adding, setAdding] = useState(false);
 
@@ -96,7 +97,7 @@ export default function ProductDetailPage() {
     setSelSize(null);
     setSelStyle(null);
     setQty(1);
-    setGal(0);
+    setGal(null);
     setTab("desc");
   }, [productId]);
 
@@ -151,7 +152,9 @@ export default function ProductDetailPage() {
 
   const gallery = [product.mainImage, ...(product.images ?? [])].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
   const shots = gallery.length ? gallery : [null];
-  const main = shots[Math.min(gal, shots.length - 1)];
+  // Mới mở trang: ảnh lớn là ảnh của biến thể được chọn sẵn (biến thể còn hàng đầu tiên), không có thì ảnh đại diện.
+  const galIdx = gal ?? Math.max(0, cur?.imageUrl ? gallery.indexOf(cur.imageUrl) : 0);
+  const main = shots[Math.min(galIdx, shots.length - 1)];
   // Sản phẩm có biến thể mang ảnh riêng: chọn biến thể → ảnh lớn chuyển sang ảnh của biến thể, biến thể không có ảnh → ảnh đại diện.
   // Sản phẩm không dùng ảnh theo biến thể thì giữ nguyên ảnh khách đang xem.
   const showVariant = (v?: ProductVariant) => {
@@ -227,7 +230,7 @@ export default function ProductDetailPage() {
                   key={i}
                   onClick={() => setGal(i)}
                   aria-label={`Ảnh ${i + 1}`}
-                  className={cn("w-[68px] shrink-0 rounded-xl border-2 p-0.5 sm:w-full", gal === i ? "border-brand" : "border-transparent hover:border-line-3")}
+                  className={cn("w-[68px] shrink-0 rounded-xl border-2 p-0.5 sm:w-full", galIdx === i ? "border-brand" : "border-transparent hover:border-line-3")}
                 >
                   <ProductImage src={src} seed={product.id + i} width={180} className="aspect-square w-full rounded-lg" />
                 </button>
